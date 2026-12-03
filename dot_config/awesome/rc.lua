@@ -373,19 +373,12 @@ globalkeys = gears.table.join(
 	end, { description = "stop media", group = "media" }),
 
 	-- Volume Keys
-	-- awful.key({}, "XF86AudioRaiseVolume", function()
-	-- 	awful.spawn("pactl set-sink-volume @DEFAULT_SINK@ +5%", false)
-	-- end, { description = "raise volume", group = "media" }),
-	-- awful.key({}, "XF86AudioLowerVolume", function()
-	-- 	awful.spawn("pactl set-sink-volume @DEFAULT_SINK@ -5%", false)
-	-- end, { description = "lower volume", group = "media" }),
-	-- Media Volume
 	awful.key({}, "XF86AudioRaiseVolume", function()
-		awful.spawn("playerctl volume 0.05+", false)
-	end, { description = "raise player volume", group = "media" }),
+		awful.spawn("pactl set-sink-volume @DEFAULT_SINK@ +5%", false)
+	end, { description = "raise volume", group = "media" }),
 	awful.key({}, "XF86AudioLowerVolume", function()
-		awful.spawn("playerctl volume 0.05-", false)
-	end, { description = "lower player volume", group = "media" }),
+		awful.spawn("pactl set-sink-volume @DEFAULT_SINK@ -5%", false)
+	end, { description = "lower volume", group = "media" }),
 	awful.key({}, "XF86AudioMute", function()
 		awful.spawn("pactl set-sink-mute @DEFAULT_SINK@ toggle", false)
 	end, { description = "mute volume", group = "media" })
