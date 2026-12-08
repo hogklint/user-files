@@ -1,4 +1,4 @@
-{{- $method := .cloneSsh | ternary "git@" "https://" }}
+{{- $method := .cloneSsh | ternary "git@ssh." "https://" }}
 {{- $sep := .cloneSsh | ternary ":" "/" }}
 [".config/nvim"]
     type = "git-repo"
