@@ -12,7 +12,7 @@
     refreshPeriod = "1h"
     clone.args = ["--branch", "master", "--single-branch"]
 
-[".zsh"]
+[".config/zsh"]
     type = "git-repo"
     url = "{{- $method -}}github.com{{- $sep -}}hogklint/zsh-env.git"
     refreshPeriod = "1h"
