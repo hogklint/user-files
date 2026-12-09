@@ -26,6 +26,18 @@ hl.config({
 local function base() return math.floor((hl.get_active_workspace().id - 1) / 10) * 10 end
 local function ws(n) return base() + n end
 
+-- next/previous screen by position (left to right), wrapping around, like Awesome's focus_relative / move_to_screen
+local function screen(d)
+    local t = {}
+    for _, m in ipairs(hl.get_monitors()) do t[#t + 1] = m end
+    table.sort(t, function(a, b) if a.x ~= b.x then return a.x < b.x end return a.y < b.y end)
+    local cur = hl.get_active_monitor().name
+    for i, m in ipairs(t) do
+        if m.name == cur then return t[(i - 1 + d) % #t + 1].name end
+    end
+    return cur
+end
+
 ------------------------------------------------------------
 -- [awesome] keybindings.
 -- bind() drops any stock bind on the same key, then binds. The dispatcher argument is built
@@ -55,13 +67,12 @@ bind(mod .. " + U",              hl.dsp.focus({ urgent_or_last = true }))
 bind(mod .. " + Tab",            hl.dsp.focus({ last = true }))
 
 -- screens
--- shortcut: no wrap-around from the last screen to the first, add a cycling function if wanted
-local nextScreen = hl.dsp.focus({ monitor = "r" })
-local prevScreen = hl.dsp.focus({ monitor = "l" })
+local function nextScreen() hl.dispatch(hl.dsp.focus({ monitor = screen(1) })) end
+local function prevScreen() hl.dispatch(hl.dsp.focus({ monitor = screen(-1) })) end
 bind(mod .. " + CTRL + J", nextScreen)
 bind(mod .. " + CTRL + K", prevScreen)
 bind("ALT + Tab",          nextScreen)
-bind(mod .. " + O",        hl.dsp.window.move({ monitor = "r" }))
+bind(mod .. " + O",        function() hl.dispatch(hl.dsp.window.move({ monitor = screen(1) })) end)
 
 -- workspaces ("tags")
 bind(mod .. " + Escape", hl.dsp.focus({ workspace = "previous" }))
