@@ -20,23 +20,44 @@ hl.config({
 })
 
 ------------------------------------------------------------
--- [awesome] per-monitor workspaces: monitor N (0-based) owns workspaces N*10+1 .. N*10+9
+-- [awesome] per-screen workspaces. Screens are ordered left to right by position (then top to bottom),
+-- so rank 0 owns workspaces 1..9, rank 1 owns 11..19, and so on. Whatever tool places the monitors
+-- (hyprmoncfg) decides the order; nothing here names a monitor.
 ------------------------------------------------------------
-local function monitorCount() return #hl.get_monitors() end
+local function sortedMonitors()
+    local t = {}
+    for _, m in ipairs(hl.get_monitors()) do t[#t + 1] = m end
+    table.sort(t, function(a, b) if a.x ~= b.x then return a.x < b.x end return a.y < b.y end)
+    return t
+end
+
+local function rankOf(mon)
+    for i, m in ipairs(sortedMonitors()) do
+        if m.name == mon.name then return i - 1 end
+    end
+    return 0
+end
+
+local function ws(n) return rankOf(hl.get_active_monitor()) * 10 + n end
+
+local function relMonitor(d)
+    local t = sortedMonitors()
+    return t[(rankOf(hl.get_active_monitor()) + d) % #t + 1].name
+end
 
 -- pcall: a failure here must not stop the keybinds below from loading
-local ok, err = pcall(function()
-    for _, m in ipairs(hl.get_monitors()) do
-        for n = 1, 9 do
-            hl.workspace_rule({ workspace = tostring(m.id * 10 + n), monitor = tostring(m.id), persistent = true })
+local function workspaceRules()
+    local ok, err = pcall(function()
+        for i, m in ipairs(sortedMonitors()) do
+            for n = 1, 9 do
+                hl.workspace_rule({ workspace = tostring((i - 1) * 10 + n), monitor = m.name, persistent = true })
+            end
         end
-    end
-end)
-if not ok then print("awesome.lua: workspace rules skipped: " .. tostring(err)) end
-
-local function ws(n) return hl.get_active_monitor().id * 10 + n end
-
-local function relMonitor(d) return (hl.get_active_monitor().id + d) % monitorCount() end
+    end)
+    if not ok then print("awesome.lua: workspace rules skipped: " .. tostring(err)) end
+end
+workspaceRules()
+for _, ev in ipairs({ "monitor.added", "monitor.removed", "monitor.layout_changed" }) do hl.on(ev, workspaceRules) end
 
 ------------------------------------------------------------
 -- [awesome] keybindings.
@@ -148,8 +169,9 @@ hl.window_rule({
 -- [awesome] autostart (nm-applet dropped: Noctalia has network controls)
 ------------------------------------------------------------
 hl.on("hyprland.start", function()
-    local second = monitorCount() > 1
+    local second = #hl.get_monitors() > 1
     hl.exec_cmd("noctalia")
+    hl.exec_cmd("pkill -x hyprmoncfgd; exec hyprmoncfgd") -- [hyprmoncfg] applies saved monitor profiles on hotplug
     hl.exec_cmd("firefox",               { workspace = second and "12" or "2" })
     hl.exec_cmd("kitty tmuxp load -y 1", { workspace = "1",  maximize = true })
     hl.exec_cmd("kitty tmuxp load -y 0", { workspace = second and "11" or "1", maximize = true })
