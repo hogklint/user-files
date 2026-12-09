@@ -144,6 +144,9 @@ hl.window_rule({
     size  = "monitor_w*0.5625 monitor_h*0.85",
 })
 
+-- [awesome] square kitty corners so rounding (stock 10, noctalia 20) doesn't clip the text
+hl.window_rule({ name = "kitty-square", match = { class = "^kitty$" }, rounding = 0 })
+
 ------------------------------------------------------------
 -- [awesome] autostart (nm-applet dropped: Noctalia has network controls)
 ------------------------------------------------------------
