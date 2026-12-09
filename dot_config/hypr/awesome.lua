@@ -20,44 +20,11 @@ hl.config({
 })
 
 ------------------------------------------------------------
--- [awesome] per-screen workspaces. Screens are ordered left to right by position (then top to bottom),
--- so rank 0 owns workspaces 1..9, rank 1 owns 11..19, and so on. Whatever tool places the monitors
--- (hyprmoncfg) decides the order; nothing here names a monitor.
+-- [awesome] "tag N on this screen". hyprmoncfg's workspace planner (Per display) gives each screen
+-- a block of 10 workspaces (1-10, 11-20, ...); this picks workspace N inside the current screen's block.
 ------------------------------------------------------------
-local function sortedMonitors()
-    local t = {}
-    for _, m in ipairs(hl.get_monitors()) do t[#t + 1] = m end
-    table.sort(t, function(a, b) if a.x ~= b.x then return a.x < b.x end return a.y < b.y end)
-    return t
-end
-
-local function rankOf(mon)
-    for i, m in ipairs(sortedMonitors()) do
-        if m.name == mon.name then return i - 1 end
-    end
-    return 0
-end
-
-local function ws(n) return rankOf(hl.get_active_monitor()) * 10 + n end
-
-local function relMonitor(d)
-    local t = sortedMonitors()
-    return t[(rankOf(hl.get_active_monitor()) + d) % #t + 1].name
-end
-
--- pcall: a failure here must not stop the keybinds below from loading
-local function workspaceRules()
-    local ok, err = pcall(function()
-        for i, m in ipairs(sortedMonitors()) do
-            for n = 1, 9 do
-                hl.workspace_rule({ workspace = tostring((i - 1) * 10 + n), monitor = m.name, persistent = true })
-            end
-        end
-    end)
-    if not ok then print("awesome.lua: workspace rules skipped: " .. tostring(err)) end
-end
-workspaceRules()
-for _, ev in ipairs({ "monitor.added", "monitor.removed", "monitor.layout_changed" }) do hl.on(ev, workspaceRules) end
+local function base() return math.floor((hl.get_active_workspace().id - 1) / 10) * 10 end
+local function ws(n) return base() + n end
 
 ------------------------------------------------------------
 -- [awesome] keybindings.
@@ -88,17 +55,18 @@ bind(mod .. " + U",              hl.dsp.focus({ urgent_or_last = true }))
 bind(mod .. " + Tab",            hl.dsp.focus({ last = true }))
 
 -- screens
-local function nextScreen() hl.dispatch(hl.dsp.focus({ monitor = relMonitor(1) })) end
-local function prevScreen() hl.dispatch(hl.dsp.focus({ monitor = relMonitor(-1) })) end
+-- shortcut: no wrap-around from the last screen to the first, add a cycling function if wanted
+local nextScreen = hl.dsp.focus({ monitor = "r" })
+local prevScreen = hl.dsp.focus({ monitor = "l" })
 bind(mod .. " + CTRL + J", nextScreen)
 bind(mod .. " + CTRL + K", prevScreen)
 bind("ALT + Tab",          nextScreen)
-bind(mod .. " + O",        function() hl.dispatch(hl.dsp.window.move({ monitor = relMonitor(1) })) end)
+bind(mod .. " + O",        hl.dsp.window.move({ monitor = "r" }))
 
 -- workspaces ("tags")
 bind(mod .. " + Escape", hl.dsp.focus({ workspace = "previous" }))
 local function stepWs(d)
-    local n = hl.get_active_workspace().id % 10
+    local n = hl.get_active_workspace().id - base()
     hl.dispatch(hl.dsp.focus({ workspace = ws((n - 1 + d) % 9 + 1) }))
 end
 bind(mod .. " + left",  function() stepWs(-1) end)
