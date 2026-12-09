@@ -12,6 +12,10 @@
 .xinitrc
 {{ end }}
 
+{{ if and (ne .chezmoi.hostname "braid-te") }}
+.config/kitty
+.urlview
+{{ end }}
 
 # No systemd on rebourn
 {{ if eq .chezmoi.hostname "rebourn" }}
