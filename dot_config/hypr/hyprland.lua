@@ -367,3 +367,6 @@ hl.bind("SUPER + CTRL + ALT + Return", hl.dsp.exec_cmd("kitty"))
 hl.bind("SUPER + CTRL + ALT + Q",      hl.dsp.exec_cmd("hyprctl dispatch 'hl.dsp.exit()'"))
 
 require("awesome") -- [awesome] remove this line to go back to stock Hyprland
+
+-- Added by hyprmoncfg: its generated monitor rules load last, so nothing before this can override the applied layout.
+do local path = os.getenv("HOME") .. "/.config/hypr/hyprmoncfg-monitors.lua"; local file = io.open(path, "r"); if file then file:close(); dofile(path) end end
