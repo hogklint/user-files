@@ -154,6 +154,7 @@ hl.on("hyprland.start", function()
     local second = #hl.get_monitors() > 1
     hl.exec_cmd("noctalia")
     hl.exec_cmd("pkill -x hyprmoncfgd; exec hyprmoncfgd") -- [hyprmoncfg] applies saved monitor profiles on hotplug
+    hl.exec_cmd("udiskie --automount --notify --tray") -- [awesome] automount USB drives, like GNOME did
     hl.exec_cmd("firefox",               { workspace = second and "12" or "2" })
     hl.exec_cmd("kitty tmuxp load -y 1", { workspace = "1",  maximize = true })
     hl.exec_cmd("kitty tmuxp load -y 0", { workspace = second and "11" or "1", maximize = true })
