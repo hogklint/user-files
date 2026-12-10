@@ -20,17 +20,42 @@ hl.config({
 })
 
 ------------------------------------------------------------
--- [awesome] "tag N on this screen". hyprmoncfg's workspace planner (Per display) gives each screen
--- a block of 10 workspaces (1-10, 11-20, ...); this picks workspace N inside the current screen's block.
+-- [awesome] "tag N on this screen": workspace N inside the current screen's block of ten.
+-- hyprmoncfg's workspace planner is Off; the rules below do the assignment.
 ------------------------------------------------------------
-local function base() return math.floor((hl.get_active_workspace().id - 1) / 10) * 10 end
-local function ws(n) return base() + n end
-
--- next/previous screen by position (left to right), wrapping around, like Awesome's focus_relative / move_to_screen
-local function screen(d)
+-- screens ordered left to right (then top to bottom): rank 0 owns workspaces 1-9, rank 1 owns 11-19, ...
+local function sortedMonitors()
     local t = {}
     for _, m in ipairs(hl.get_monitors()) do t[#t + 1] = m end
     table.sort(t, function(a, b) if a.x ~= b.x then return a.x < b.x end return a.y < b.y end)
+    return t
+end
+
+-- block of the focused screen, from the screen itself (not the workspace number, which can be a stray like 10)
+local function base()
+    local cur = hl.get_active_monitor().name
+    for r, m in ipairs(sortedMonitors()) do
+        if m.name == cur then return (r - 1) * 10 end
+    end
+    return 0
+end
+local function ws(n) return base() + n end
+
+-- Hyprland numbers workspaces globally, so each screen gets its own block of ten and workspaces are
+-- named 1-9 so the bar (Noctalia label_source = "name") shows 1-9 on every screen.
+-- pcall: a failure here must not stop the keybinds below from loading
+local ok, err = pcall(function()
+    for r, m in ipairs(sortedMonitors()) do
+        for n = 1, 9 do
+            hl.workspace_rule({ workspace = tostring((r - 1) * 10 + n), monitor = m.name, persistent = true, default = (n == 1), default_name = tostring(n) })
+        end
+    end
+end)
+if not ok then print("awesome.lua: workspace rules skipped: " .. tostring(err)) end
+
+-- next/previous screen, wrapping around, like Awesome's focus_relative / move_to_screen
+local function screen(d)
+    local t = sortedMonitors()
     local cur = hl.get_active_monitor().name
     for i, m in ipairs(t) do
         if m.name == cur then return t[(i - 1 + d) % #t + 1].name end
@@ -78,6 +103,7 @@ bind(mod .. " + O",        function() hl.dispatch(hl.dsp.window.move({ monitor =
 bind(mod .. " + Escape", hl.dsp.focus({ workspace = "previous" }))
 local function stepWs(d)
     local n = hl.get_active_workspace().id - base()
+    if n < 1 or n > 9 then n = 1 end
     hl.dispatch(hl.dsp.focus({ workspace = ws((n - 1 + d) % 9 + 1) }))
 end
 bind(mod .. " + left",  function() stepWs(-1) end)
@@ -111,8 +137,17 @@ bind(mod .. " + R",     hl.dsp.exec_cmd(ipc .. "panel-toggle launcher"))
 bind(mod .. " + P",     hl.dsp.exec_cmd(ipc .. "panel-toggle launcher"))
 bind(mod .. " + W",     hl.dsp.exec_cmd(ipc .. "panel-toggle session"))
 
--- media
-bind("XF86AudioStop", hl.dsp.exec_cmd("playerctl stop"), { locked = true })
+-- [noctalia] media keys (stock: playerctl, which isn't installed)
+local media = {
+    XF86AudioPlay  = "media toggle",
+    XF86AudioPause = "media toggle",
+    XF86AudioNext  = "media next",
+    XF86AudioPrev  = "media previous",
+    XF86AudioStop  = "media stop",
+}
+for key, cmd in pairs(media) do
+    bind(key, hl.dsp.exec_cmd(ipc .. cmd), { locked = true })
+end
 
 ------------------------------------------------------------
 -- [noctalia] binds (stock: wpctl/brightnessctl keys, Mod+S scratchpad)

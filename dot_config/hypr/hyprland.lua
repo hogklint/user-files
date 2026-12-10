@@ -257,7 +257,7 @@ hl.device({
 ---------------------
 
 local mainMod = "SUPER" -- Sets "Windows" key as main modifier
--- [awesome] binds on M P R J S Shift+S Left Right 1-9 Shift+1-9, and the volume/brightness keys, are replaced in awesome.lua
+-- [awesome] binds on M P R J S Shift+S Left Right 1-9 Shift+1-9, and the volume/brightness/media keys, are replaced in awesome.lua
 
 -- Example binds, see https://wiki.hypr.land/Configuring/Basics/Binds/ for more
 hl.bind(mainMod .. " + Q", hl.dsp.exec_cmd(terminal))
