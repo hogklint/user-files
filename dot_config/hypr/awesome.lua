@@ -46,8 +46,13 @@ local function ws(n) return base() + n end
 -- pcall: a failure here must not stop the keybinds below from loading
 local ok, err = pcall(function()
     for r, m in ipairs(sortedMonitors()) do
+        -- rotated 90/270 in hyprmoncfg: master on top, windows stacked below (instead of side by side)
+        local portrait = m.transform % 2 == 1
         for n = 1, 9 do
-            hl.workspace_rule({ workspace = tostring((r - 1) * 10 + n), monitor = m.name, persistent = true, default = (n == 1), default_name = tostring(n) })
+            hl.workspace_rule({
+                workspace = tostring((r - 1) * 10 + n), monitor = m.name, persistent = true, default = (n == 1), default_name = tostring(n),
+                layout_opts = portrait and { orientation = "top" } or nil,
+            })
         end
     end
 end)
@@ -64,67 +69,71 @@ local function screen(d)
 end
 
 ------------------------------------------------------------
--- [awesome] keybindings.
+-- [awesome] keybindings. Descriptions show up in `hyprctl binds` and the Noctalia Keybind Cheatsheet.
 -- bind() drops any stock bind on the same key, then binds. The dispatcher argument is built
 -- before the unbind runs, so an error there leaves the stock bind in place.
 ------------------------------------------------------------
-local function bind(key, action, opts)
+local function bind(key, desc, action, opts)
+    opts = opts or {}
+    opts.description = desc
     hl.unbind(key)
     hl.bind(key, action, opts)
 end
 
-bind(mod .. " + Return",         hl.dsp.exec_cmd("kitty"))
-bind(mod .. " + SHIFT + C",      hl.dsp.window.close())
-bind(mod .. " + SHIFT + Q",      hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"))
-bind(mod .. " + CTRL + R",       hl.dsp.exec_cmd("hyprctl reload"))
+bind(mod .. " + Return",         "open a terminal",            hl.dsp.exec_cmd("kitty"))
+bind(mod .. " + SHIFT + C",      "close window",               hl.dsp.window.close())
+bind(mod .. " + SHIFT + Q",      "quit Hyprland",              hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"))
+bind(mod .. " + CTRL + R",       "reload config",              hl.dsp.exec_cmd("hyprctl reload"))
+bind(mod .. " + F1",             "show keybind cheatsheet",    hl.dsp.exec_cmd(ipc .. "panel-toggle kenn/keybind-cheatsheet:cheatsheet"))
 
 -- focus / swap / master
-bind(mod .. " + J",              hl.dsp.layout("cyclenext"))
-bind(mod .. " + K",              hl.dsp.layout("cycleprev"))
-bind(mod .. " + SHIFT + J",      hl.dsp.layout("swapnext"))
-bind(mod .. " + SHIFT + K",      hl.dsp.layout("swapprev"))
-bind(mod .. " + CTRL + Return",  hl.dsp.layout("swapwithmaster"))
-bind(mod .. " + L",              hl.dsp.layout("mfact +0.05"))
-bind(mod .. " + H",              hl.dsp.layout("mfact -0.05"))
-bind(mod .. " + SHIFT + H",      hl.dsp.layout("addmaster"))
-bind(mod .. " + SHIFT + L",      hl.dsp.layout("removemaster"))
-bind(mod .. " + U",              hl.dsp.focus({ urgent_or_last = true }))
-bind(mod .. " + Tab",            hl.dsp.focus({ last = true }))
+bind(mod .. " + J",              "focus next window",          hl.dsp.layout("cyclenext"))
+bind(mod .. " + K",              "focus previous window",      hl.dsp.layout("cycleprev"))
+bind(mod .. " + SHIFT + J",      "swap with next window",      hl.dsp.layout("swapnext"))
+bind(mod .. " + SHIFT + K",      "swap with previous window",  hl.dsp.layout("swapprev"))
+bind(mod .. " + CTRL + Return",  "swap with master window",    hl.dsp.layout("swapwithmaster"))
+bind(mod .. " + L",              "increase master width",      hl.dsp.layout("mfact +0.05"))
+bind(mod .. " + H",              "decrease master width",      hl.dsp.layout("mfact -0.05"))
+bind(mod .. " + SHIFT + H",      "more master windows",        hl.dsp.layout("addmaster"))
+bind(mod .. " + SHIFT + L",      "fewer master windows",       hl.dsp.layout("removemaster"))
+bind(mod .. " + U",              "jump to urgent window",      hl.dsp.focus({ urgent_or_last = true }))
+bind(mod .. " + Tab",            "previous window",            hl.dsp.focus({ last = true }))
+bind(mod .. " + SHIFT + space",  "toggle side by side / stacked on this workspace", hl.dsp.layout("orientationcycle left top"))
 
 -- screens
 local function nextScreen() hl.dispatch(hl.dsp.focus({ monitor = screen(1) })) end
 local function prevScreen() hl.dispatch(hl.dsp.focus({ monitor = screen(-1) })) end
-bind(mod .. " + CTRL + J", nextScreen)
-bind(mod .. " + CTRL + K", prevScreen)
-bind("ALT + Tab",          nextScreen)
-bind(mod .. " + O",        function() hl.dispatch(hl.dsp.window.move({ monitor = screen(1) })) end)
+bind(mod .. " + CTRL + J", "focus next screen",     nextScreen)
+bind(mod .. " + CTRL + K", "focus previous screen", prevScreen)
+bind("ALT + Tab",          "focus next screen",     nextScreen)
+bind(mod .. " + O",        "move window to next screen", function() hl.dispatch(hl.dsp.window.move({ monitor = screen(1) })) end)
 
 -- workspaces ("tags")
-bind(mod .. " + Escape", hl.dsp.focus({ workspace = "previous" }))
+bind(mod .. " + Escape", "previous workspace", hl.dsp.focus({ workspace = "previous" }))
 local function stepWs(d)
     local n = hl.get_active_workspace().id - base()
     if n < 1 or n > 9 then n = 1 end
     hl.dispatch(hl.dsp.focus({ workspace = ws((n - 1 + d) % 9 + 1) }))
 end
-bind(mod .. " + left",  function() stepWs(-1) end)
-bind(mod .. " + right", function() stepWs(1) end)
+bind(mod .. " + left",  "previous workspace on this screen", function() stepWs(-1) end)
+bind(mod .. " + right", "next workspace on this screen",     function() stepWs(1) end)
 hl.unbind(mod .. " + SHIFT + S") -- stock scratchpad move; Mod+S itself is rebound below
 -- keycodes 10..18 = keys 1..9, so this works on any layout like Awesome's "#"
 for i = 1, 9 do
     hl.unbind(mod .. " + " .. i)
     hl.unbind(mod .. " + SHIFT + " .. i)
-    bind(mod .. " + code:" .. (i + 9),            function() hl.dispatch(hl.dsp.focus({ workspace = ws(i) })) end)
-    bind(mod .. " + SHIFT + code:" .. (i + 9),    function() hl.dispatch(hl.dsp.window.move({ workspace = ws(i) })) end)
+    bind(mod .. " + code:" .. (i + 9),         "view workspace " .. i .. " on this screen",   function() hl.dispatch(hl.dsp.focus({ workspace = ws(i) })) end)
+    bind(mod .. " + SHIFT + code:" .. (i + 9), "move window to workspace " .. i .. " on this screen", function() hl.dispatch(hl.dsp.window.move({ workspace = ws(i) })) end)
 end
 
 -- window state
-bind(mod .. " + F",          hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }))
-bind(mod .. " + M",          hl.dsp.window.fullscreen({ mode = "maximized",  action = "toggle" }))
-bind(mod .. " + CTRL + space", hl.dsp.window.float({ action = "toggle" }))
+bind(mod .. " + F",            "toggle fullscreen", hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }))
+bind(mod .. " + M",            "toggle maximize",   hl.dsp.window.fullscreen({ mode = "maximized",  action = "toggle" }))
+bind(mod .. " + CTRL + space", "toggle floating",   hl.dsp.window.float({ action = "toggle" }))
 
 -- minimize = park on a hidden special workspace; restore pulls the most recent one back
-bind(mod .. " + N", hl.dsp.window.move({ workspace = "special:minimized", follow = false }))
-bind(mod .. " + CTRL + N", function()
+bind(mod .. " + N", "minimize window", hl.dsp.window.move({ workspace = "special:minimized", follow = false }))
+bind(mod .. " + CTRL + N", "restore minimized window", function()
     local w = hl.get_workspace_windows("special:minimized")
     if #w > 0 then
         hl.dispatch(hl.dsp.window.move({ window = w[#w], workspace = hl.get_active_workspace().id }))
@@ -132,10 +141,10 @@ bind(mod .. " + CTRL + N", function()
 end)
 
 -- launcher / lock / menus
-bind(mod .. " + space", hl.dsp.exec_cmd(ipc .. "session lock"))
-bind(mod .. " + R",     hl.dsp.exec_cmd(ipc .. "panel-toggle launcher"))
-bind(mod .. " + P",     hl.dsp.exec_cmd(ipc .. "panel-toggle launcher"))
-bind(mod .. " + W",     hl.dsp.exec_cmd(ipc .. "panel-toggle session"))
+bind(mod .. " + space", "lock screen",  hl.dsp.exec_cmd(ipc .. "session lock"))
+bind(mod .. " + R",     "app launcher", hl.dsp.exec_cmd(ipc .. "panel-toggle launcher"))
+bind(mod .. " + P",     "app launcher", hl.dsp.exec_cmd(ipc .. "panel-toggle launcher"))
+bind(mod .. " + W",     "session menu", hl.dsp.exec_cmd(ipc .. "panel-toggle session"))
 
 -- [noctalia] media keys (stock: playerctl, which isn't installed)
 local media = {
@@ -146,14 +155,14 @@ local media = {
     XF86AudioStop  = "media stop",
 }
 for key, cmd in pairs(media) do
-    bind(key, hl.dsp.exec_cmd(ipc .. cmd), { locked = true })
+    bind(key, cmd, hl.dsp.exec_cmd(ipc .. cmd), { locked = true })
 end
 
 ------------------------------------------------------------
 -- [noctalia] binds (stock: wpctl/brightnessctl keys, Mod+S scratchpad)
 ------------------------------------------------------------
-bind(mod .. " + S",     hl.dsp.exec_cmd(ipc .. "panel-toggle control-center"))
-bind(mod .. " + comma", hl.dsp.exec_cmd(ipc .. "settings-toggle"))
+bind(mod .. " + S",     "control center",   hl.dsp.exec_cmd(ipc .. "panel-toggle control-center"))
+bind(mod .. " + comma", "Noctalia settings", hl.dsp.exec_cmd(ipc .. "settings-toggle"))
 
 local keys = {
     XF86AudioRaiseVolume  = "volume-up",
@@ -163,7 +172,7 @@ local keys = {
     XF86MonBrightnessDown = "brightness-down",
 }
 for key, cmd in pairs(keys) do
-    bind(key, hl.dsp.exec_cmd(ipc .. cmd), { locked = true, repeating = true })
+    bind(key, cmd, hl.dsp.exec_cmd(ipc .. cmd), { locked = true, repeating = true })
 end
 
 ------------------------------------------------------------
