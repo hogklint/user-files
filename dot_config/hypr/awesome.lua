@@ -131,15 +131,6 @@ bind(mod .. " + F",            "toggle fullscreen", hl.dsp.window.fullscreen({ m
 bind(mod .. " + M",            "toggle maximize",   hl.dsp.window.fullscreen({ mode = "maximized",  action = "toggle" }))
 bind(mod .. " + CTRL + space", "toggle floating",   hl.dsp.window.float({ action = "toggle" }))
 
--- minimize = park on a hidden special workspace; restore pulls the most recent one back
-bind(mod .. " + N", "minimize window", hl.dsp.window.move({ workspace = "special:minimized", follow = false }))
-bind(mod .. " + CTRL + N", "restore minimized window", function()
-    local w = hl.get_workspace_windows("special:minimized")
-    if #w > 0 then
-        hl.dispatch(hl.dsp.window.move({ window = w[#w], workspace = hl.get_active_workspace().id }))
-    end
-end)
-
 -- launcher / lock / menus
 bind(mod .. " + space", "lock screen",  hl.dsp.exec_cmd(ipc .. "session lock"))
 bind(mod .. " + R",     "app launcher", hl.dsp.exec_cmd(ipc .. "panel-toggle launcher"))
