@@ -182,6 +182,13 @@ hl.window_rule({
 -- [awesome] square kitty corners so rounding (stock 10, noctalia 20) doesn't clip the text
 hl.window_rule({ name = "kitty-square", match = { class = "^kitty$" }, rounding = 0 })
 
+-- [awesome] float zoom's popups (share toolbar, annotate button, float video, menus) but keep the main windows tiled
+local zoom = "^([zZ]oom|Zoom Workplace)$"
+hl.window_rule({ name = "zoom-float", match = { class = zoom }, float = true })
+hl.window_rule({ name = "zoom-tile",  match = { class = zoom, initial_title = "^(Zoom Workplace.*|Zoom Meeting|Meeting)$" }, tile = true })
+-- shortcut: Hyprland ignores the share frame's input region, so it swallows clicks; no_focus makes it click-through. Hide it on a special workspace if that fails.
+hl.window_rule({ name = "zoom-share-frame", match = { initial_title = "^cpt_frame_xcb_window$" }, float = true, no_focus = true })
+
 ------------------------------------------------------------
 -- [awesome] autostart (nm-applet dropped: Noctalia has network controls)
 ------------------------------------------------------------
