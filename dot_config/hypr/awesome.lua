@@ -11,6 +11,7 @@ hl.config({
     general = { layout = "master" },
     master  = { mfact = 0.5 },
     input   = { kb_layout = "se" },
+    misc    = { allow_session_lock_restore = true }, -- lets a TTY restart a dead lock screen instead of rebooting
 })
 
 -- [noctalia] look (stock: gaps_out 20, rounding 10, blur passes 1 / no xray)
