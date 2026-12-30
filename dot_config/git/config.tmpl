@@ -45,6 +45,8 @@
 	detachedHead = false
 [rebase]
 	updateRefs = true
+[core]
+	excludesFile = /home/hogklint/.config/git/excludes
 {{- if (eq .chezmoi.hostname "crown") }}
 [core]
   # https://github.com/dandavison/delta
